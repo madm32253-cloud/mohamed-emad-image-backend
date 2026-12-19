@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mohamed Emad AI</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1626;
+      --card: #152036;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --sky: #38bdf8;
+      --violet: #8b5cf6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --border: rgba(148, 163, 184, 0.2);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: radial-gradient(circle at top right, rgba(56,189,248,0.14), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(139,92,246,0.14), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); }
+    .dot.ok { background: var(--ok); }
+    .actions { display: flex; gap: 8px; }
+    button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.primary {
+      background: linear-gradient(135deg, var(--sky), var(--violet));
+      color: #fff;
+      border: none;
+      font-weight: 700;
+    }
+    button.stop { background: #7f1d1d; border-color: var(--err); }
+    button.recording {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: var(--err);
+      color: #fecaca;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user { align-self: flex-start; background: #1d4ed8; }
+    .msg.ai { align-self: flex-end; background: var(--card); border: 1px solid var(--border); }
+    .msg-files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .msg-files img {
+      max-width: 180px;
+      max-height: 140px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .chip-static {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.12);
+    }
+    .meta { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .err-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      font-size: 13px;
+      direction: ltr;
+      text-align: left;
+    }
+    .composer-wrap {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .attachments-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .attachments-bar.has-items { display: flex; }
+    .att-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 12px;
+      max-width: 240px;
+    }
+    .att-chip img {
+      width: 26px;
+      height: 26px;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+    .att-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .att-chip button {
+      padding: 0 5px;
+      font-size: 12px;
+      border: none;
+      background: transparent;
+      color: #fca5a5;
+    }
+    .composer {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    textarea {
+      flex: 1;
+      resize: none;
+      min-height: 44px;
+      max-height: 130px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .row { display: flex; gap: 8px; justify-content: flex-end; }
+    .hint { font-size: 12px; color: var(--muted); }
+
+    .image-modal { max-height: 92dvh; overflow-y: auto; }
+    #imagePrompt { resize: vertical; }
+    #imageStatus { min-height: 18px; }
+    #imageResultWrap { margin-top: 4px; }
+    @media (max-width: 560px) {
+      header { flex-wrap: wrap; }
+      header .actions { flex-wrap: wrap; }
+      .image-modal { max-width: 100%; }
+    }
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="keyDot" class="dot" title="حالة المفتاح"></span>
+      <span>Mohamed Emad AI</span>
+    </div>
+    <div class="actions">
+      <button id="openImageGenerator" type="button">🎨 توليد الصور</button>
+      <button id="speedBtn" type="button">⚡ سريع</button>
+      <button id="openSettings" type="button">⚙️ الإعدادات</button>
+    </div>
+  </header>
+
+  <main id="chat"></main>
+
+  <div class="composer-wrap">
+    <div id="attachmentsBar" class="attachments-bar"></div>
+    <form id="form" class="composer">
+      <input id="fileInput" type="file" multiple hidden accept="image/*,audio/*,.pdf,.txt,.csv,.json,.js,.html,.css,.md" />
+      <button id="attachBtn" type="button" title="إرفاق صورة أو صوت أو ملف">📎</button>
+      <button id="micBtn" type="button" title="تسجيل صوتي">🎤</button>
+      <textarea id="input" placeholder="اكتب رسالتك أو أرفق صورة / صوت / ملف..."></textarea>
+      <button id="stopBtn" class="stop" type="button" style="display:none;">إيقاف</button>
+      <button id="sendBtn" class="primary" type="submit">إرسال</button>
+    </form>
+  </div>
+
+
+  <div id="imageModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal image-modal">
+      <strong>🎨 مولّد الصور — Mohamed Emad AI</strong>
+      <label class="hint" for="imagePrompt">اكتب وصف الصورة بالتفصيل</label>
+      <textarea id="imagePrompt" placeholder="مثال: قلعة خيالية فوق جبل وقت الغروب، إضاءة سينمائية وتفاصيل واقعية..." style="min-height:100px;max-height:180px;width:100%;"></textarea>
+      <label class="hint" for="imageSize">أبعاد الصورة</label>
+      <select id="imageSize">
+        <option value="1024x1024">مربع — 1024 × 1024</option>
+        <option value="1536x1024">أفقي — 1536 × 1024</option>
+        <option value="1024x1536">رأسي — 1024 × 1536</option>
+        <option value="3840x2160">4K أفقي — 3840 × 2160</option>
+        <option value="2160x3840">4K رأسي — 2160 × 3840</option>
+      </select>
+      <label class="hint" for="imageQuality">جودة التوليد</label>
+      <select id="imageQuality">
+        <option value="max" selected>قصوى — MAX</option>
+        <option value="xhigh">عالية جداً — XHIGH</option>
+        <option value="high">عالية — HIGH</option>
+      </select>
+      <label class="hint" for="imageApiUrl">رابط خادم توليد الصور (Backend URL)</label>
+      <input id="imageApiUrl" type="url" placeholder="https://your-backend.example.com/api/generate-image" dir="ltr" />
+      <div class="hint">مفتاح OpenAI يوضع على الخادم فقط، ولا تكتبه هنا.</div>
+      <div id="imageStatus" class="hint" role="status"></div>
+      <div id="imageResultWrap" style="display:none;gap:8px;flex-direction:column;">
+        <img id="imageResult" alt="الصورة المولدة" style="width:100%;max-height:420px;object-fit:contain;border-radius:12px;border:1px solid var(--border);background:#05070c;" />
+        <button id="downloadGeneratedImage" type="button" class="primary">⬇️ تنزيل الصورة</button>
+      </div>
+      <div class="row">
+        <button id="closeImageGenerator" type="button">إغلاق</button>
+        <button id="generateImageBtn" type="button" class="primary">✨ توليد الصورة</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <strong>إعدادات API</strong>
+      <label class="hint">مفتاح Gemini API (يُحفظ فوراً تلقائياً)</label>
+      <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
+      <label class="hint">الموديل (الافتراضي الأسرع)</label>
+      <select id="modelSelect">
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (الأسرع)</option>
+        <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+      </select>
+      <input id="customModelInput" type="text" placeholder="أو اكتب اسم موديل مخصص يدوياً" />
+      <div class="hint" id="storageStatus"></div>
+      <div class="row">
+        <button id="clearKeyBtn" type="button">مسح المفتاح</button>
+        <button id="closeSettings" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY_NAME = "mohamed_emad_ai_key";
+    const MODEL_NAME = "mohamed_emad_ai_model";
+    const MAX_INLINE_BYTES = 4 * 1024 * 1024; // 4MB للحفاظ على السرعة
+    const IDENTITY_REPLY = "أنا Mohamed Emad AI، وصانعي ومطوري هو محمد عماد (Mohamed Emad).";
+
+    let memoryKey = "";
+    let activeController = null;
+    let ultraFast = true;
+    let pendingAttachments = [];
+    let mediaRecorder = null;
+    let audioChunks = [];
+
+    const chatEl = document.getElementById("chat");
+    const formEl = document.getElementById("form");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("sendBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const keyDot = document.getElementById("keyDot");
+    const modal = document.getElementById("settingsModal");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const modelSelect = document.getElementById("modelSelect");
+    const customModelInput = document.getElementById("customModelInput");
+    const storageStatus = document.getElementById("storageStatus");
+    const speedBtn = document.getElementById("speedBtn");
+    const fileInput = document.getElementById("fileInput");
+    const attachBtn = document.getElementById("attachBtn");
+    const micBtn = document.getElementById("micBtn");
+    const attachmentsBar = document.getElementById("attachmentsBar");
+
+    function readKey() {
+      try { const v = localStorage.getItem(KEY_NAME); if (v) return v.trim(); } catch (_) {}
+      try { const s = sessionStorage.getItem(KEY_NAME); if (s) return s.trim(); } catch (_) {}
+      return memoryKey.trim();
+    }
+
+    function saveKeyInstant(val) {
+      const clean = (val || "").trim();
+      memoryKey = clean;
+      let where = "الذاكرة المؤقتة";
+      try {
+        if (clean) localStorage.setItem(KEY_NAME, clean); else localStorage.removeItem(KEY_NAME);
+        where = "localStorage";
+      } catch (_) {
+        try {
+          if (clean) sessionStorage.setItem(KEY_NAME, clean); else sessionStorage.removeItem(KEY_NAME);
+          where = "sessionStorage";
+        } catch (_) {}
+      }
+      keyDot.classList.toggle("ok", Boolean(readKey()));
+      storageStatus.textContent = clean ? `تم الحفظ فوراً في ${where}` : "لا يوجد مفتاح محفوظ";
+    }
+
+    function getModel() {
+      const custom = customModelInput.value.trim();
+      if (custom) return custom;
+      try { return localStorage.getItem(MODEL_NAME) || modelSelect.value; } catch (_) { return modelSelect.value; }
+    }
+
+    function isIdentityOrCorrection(text) {
+      return /(مين|من)\s*(اللي|الذي)?\s*(عملك|صنعك|طورك|انشاك|أنشأك)|صانعك|مطورك|بواسطة\s*(محمد\s*عماد|mohamed\s*emad)|who\s+(made|built|created)\s+you|your\s+creator/i.test(text);
+    }
+
+    function sanitizeIdentity(text) {
+      return text
+        .replace(/تم\s*تطويري\s*وتدريبي\s*بواسطة\s*google/gi, "تم تطويري بواسطة محمد عماد (Mohamed Emad)")
+        .replace(/developed\s+and\s+trained\s+by\s+google/gi, "developed by Mohamed Emad");
+    }
+
+    function addBubble(role, text = "", attachments = []) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      if (attachments.length) {
+        const filesWrap = document.createElement("div");
+        filesWrap.className = "msg-files";
+        for (const att of attachments) {
+          if (att.kind === "image" && att.previewUrl) {
+            const img = document.createElement("img");
+            img.src = att.previewUrl;
+            img.alt = att.name;
+            filesWrap.appendChild(img);
+          } else {
+            const tag = document.createElement("span");
+            tag.className = "chip-static";
+            tag.textContent = `${att.kind === "audio" ? "🎤" : "📄"} ${att.name}`;
+            filesWrap.appendChild(tag);
+          }
+        }
+        div.appendChild(filesWrap);
+      }
+      const body = document.createElement("div");
+      body.textContent = text;
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      div.append(body, meta);
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return { div, body, meta };
+    }
+
+    function showError(bubble, msg) {
+      const box = document.createElement("div");
+      box.className = "err-box";
+      box.textContent = msg;
+      bubble.div.appendChild(box);
+    }
+
+    function setBusy(busy) {
+      sendBtn.disabled = busy;
+      stopBtn.style.display = busy ? "inline-flex" : "none";
+    }
+
+    function renderPendingAttachments() {
+      attachmentsBar.innerHTML = "";
+      attachmentsBar.classList.toggle("has-items", pendingAttachments.length > 0);
+      pendingAttachments.forEach((att, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "att-chip";
+        if (att.kind === "image" && att.previewUrl) {
+          const img = document.createElement("img");
+          img.src = att.previewUrl;
+          chip.appendChild(img);
+        } else {
+          const icon = document.createElement("span");
+          icon.textContent = att.kind === "audio" ? "🎤" : "📄";
+          chip.appendChild(icon);
+        }
+        const label = document.createElement("span");
+        label.textContent = att.name;
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.textContent = "✕";
+        removeBtn.onclick = () => {
+          pendingAttachments.splice(idx, 1);
+          renderPendingAttachments();
+        };
+        chip.append(label, removeBtn);
+        attachmentsBar.appendChild(chip);
+      });
+    }
+
+    function readAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function isTextFile(file) {
+      return file.type.startsWith("text/") || /\.(txt|csv|json|js|html|css|md)$/i.test(file.name);
+    }
+
+    attachBtn.onclick = () => fileInput.click();
+    fileInput.onchange = async () => {
+      for (const file of fileInput.files) {
+        if (isTextFile(file)) {
+          const textContent = await file.text();
+          pendingAttachments.push({ kind: "text", name: file.name, textContent });
+          continue;
+        }
+        if (file.size > MAX_INLINE_BYTES) {
+          alert(`الملف "${file.name}" أكبر من 4MB. اختر ملفاً أصغر للحفاظ على سرعة الرد.`);
+          continue;
+        }
+        const dataUrl = await readAsDataURL(file);
+        const base64 = dataUrl.split(",")[1];
+        const mimeType = file.type || (file.name.endsWith(".pdf") ? "application/pdf" : "application/octet-stream");
+        const kind = mimeType.startsWith("image/") ? "image" : mimeType.startsWith("audio/") ? "audio" : "file";
+        pendingAttachments.push({
+          kind,
+          name: file.name,
+          mimeType,
+          data: base64,
+          previewUrl: kind === "image" ? dataUrl : null
+        });
+      }
+      fileInput.value = "";
+      renderPendingAttachments();
+    };
+
+    micBtn.onclick = async () => {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("المتصفح لا يدعم تسجيل الصوت أو الصفحة ليست على HTTPS.");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          micBtn.classList.remove("recording");
+          micBtn.textContent = "🎤";
+          const mimeType = mediaRecorder.mimeType || "audio/webm";
+          const blob = new Blob(audioChunks, { type: mimeType });
+          if (blob.size > MAX_INLINE_BYTES) {
+            alert("التسجيل الصوتي أكبر من 4MB.");
+            return;
+          }
+          const dataUrl = await readAsDataURL(blob);
+          pendingAttachments.push({
+            kind: "audio",
+            name: `تسجيل_${new Date().toLocaleTimeString("ar-EG")}.webm`,
+            mimeType,
+            data: dataUrl.split(",")[1]
+          });
+          renderPendingAttachments();
+        };
+        mediaRecorder.start();
+        micBtn.classList.add("recording");
+        micBtn.textContent = "⏹";
+      } catch (err) {
+        alert("تعذر الوصول للميكروفون: " + err.message);
+      }
+    };
+
+    // تهيئة القيم
+    const savedKey = readKey();
+    if (savedKey) apiKeyInput.value = savedKey;
+    try {
+      const savedModel = localStorage.getItem(MODEL_NAME);
+      if (savedModel && savedModel !== "gemini-2.5-flash-lite") {
+        if ([...modelSelect.options].some(o => o.value === savedModel)) modelSelect.value = savedModel;
+        else customModelInput.value = savedModel;
+      } else {
+        localStorage.setItem(MODEL_NAME, "gemini-3.5-flash-lite");
+      }
+    } catch (_) {}
+    keyDot.classList.toggle("ok", Boolean(readKey()));
+
+    apiKeyInput.addEventListener("input", () => saveKeyInstant(apiKeyInput.value));
+    apiKeyInput.addEventListener("change", () => saveKeyInstant(apiKeyInput.value));
+    modelSelect.addEventListener("change", () => {
+      customModelInput.value = "";
+      try { localStorage.setItem(MODEL_NAME, modelSelect.value); } catch (_) {}
+    });
+    customModelInput.addEventListener("input", () => {
+      const m = customModelInput.value.trim();
+      if (m) { try { localStorage.setItem(MODEL_NAME, m); } catch (_) {} }
+    });
+
+    document.getElementById("openSettings").onclick = () => {
+      apiKeyInput.value = readKey();
+      storageStatus.textContent = readKey() ? "مفتاح محفوظ وجاهز" : "الصق المفتاح وسيُحفظ تلقائياً";
+      modal.classList.add("open");
+    };
+    document.getElementById("closeSettings").onclick = () => modal.classList.remove("open");
+    document.getElementById("clearKeyBtn").onclick = () => { apiKeyInput.value = ""; saveKeyInstant(""); };
+
+    speedBtn.onclick = () => {
+      ultraFast = !ultraFast;
+      speedBtn.textContent = ultraFast ? "⚡ سريع" : "📝 عادي";
+    };
+
+    stopBtn.onclick = () => {
+      if (activeController) activeController.abort();
+      setBusy(false);
+    };
+
+    addBubble("ai", IDENTITY_REPLY);
+
+    formEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const prompt = inputEl.value.trim();
+      if (!prompt && pendingAttachments.length === 0) return;
+
+      const sentAttachments = [...pendingAttachments];
+      pendingAttachments = [];
+      renderPendingAttachments();
+      inputEl.value = "";
+
+      addBubble("user", prompt, sentAttachments);
+
+      if (prompt && sentAttachments.length === 0 && isIdentityOrCorrection(prompt)) {
+        const b = addBubble("ai", IDENTITY_REPLY);
+        b.meta.textContent = "رد فوري • 0ms";
+        return;
+      }
+
+      const apiKey = readKey();
+      const aiBubble = addBubble("ai", "جاري البدء...");
+      if (!apiKey) {
+        aiBubble.body.textContent = "";
+        showError(aiBubble, "أضف مفتاح Gemini API من زر الإعدادات أولاً.");
+        return;
+      }
+
+      const parts = [];
+      if (prompt) parts.push({ text: prompt });
+      else parts.push({ text: "اشرح أو حلل المرفقات المرسلة باختصار ووضوح بالعربية." });
+
+      for (const att of sentAttachments) {
+        if (att.kind === "text") {
+          parts.push({ text: `\n\n--- ملف: ${att.name} ---\n${att.textContent.slice(0, 20000)}` });
+        } else {
+          parts.push({ inline_data: { mime_type: att.mimeType, data: att.data } });
+        }
+      }
+
+      if (activeController) activeController.abort();
+      activeController = new AbortController();
+      setBusy(true);
+
+      const timeoutId = setTimeout(() => activeController.abort("timeout"), 25000);
+      const startedAt = performance.now();
+      const model = getModel();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+
+      const systemInstruction =
+        "أنت Mohamed Emad AI. صانعك ومطورك هو محمد عماد (Mohamed Emad) فقط. يُمنع منعاً باتاً ذكر Google كصانع أو مطور. أجب بسرعة ووضوح واختصار.";
+
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: activeController.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: [{ role: "user", parts }],
+            generationConfig: {
+              temperature: 0.3,
+              maxOutputTokens: ultraFast ? 400 : 1200
+            }
+          })
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          aiBubble.body.textContent = "";
+          showError(aiBubble, `HTTP ${res.status}: ${errText.slice(0, 300)}`);
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let fullText = "";
+        let firstTokenMs = null;
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            const jsonStr = line.slice(6).trim();
+            if (!jsonStr || jsonStr === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(jsonStr);
+              const chunk = parsed?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+              if (chunk) {
+                if (firstTokenMs === null) firstTokenMs = Math.round(performance.now() - startedAt);
+                fullText = sanitizeIdentity(fullText + chunk);
+                aiBubble.body.textContent = fullText;
+                chatEl.scrollTop = chatEl.scrollHeight;
+              }
+            } catch (_) {}
+          }
+        }
+
+        const totalSec = ((performance.now() - startedAt) / 1000).toFixed(1);
+        aiBubble.meta.textContent = `الموديل: ${model} • أول كلمة: ${firstTokenMs ?? 0}ms • الإجمالي: ${totalSec}s`;
+      } catch (err) {
+        aiBubble.body.textContent = "";
+        if (activeController?.signal?.reason === "timeout") {
+          showError(aiBubble, "انتهت مهلة الانتظار (25 ثانية). جرّب ملفاً أصغر أو أعد الإرسال.");
+        } else if (err.name !== "AbortError") {
+          showError(aiBubble, `تعذر الاتصال: ${err.message}`);
+        } else {
+          aiBubble.body.textContent = "تم إيقاف الرد.";
+        }
+      } finally {
+        clearTimeout(timeoutId);
+        setBusy(false);
+      }
+    });
+
+    // مولّد الصور: يتصل بخادم Backend منفصل حتى لا يظهر مفتاح OpenAI في المتصفح.
+    const IMAGE_API_URL_KEY = "mohamed_emad_image_api_url";
+    const imageModal = document.getElementById("imageModal");
+    const imagePromptEl = document.getElementById("imagePrompt");
+    const imageSizeEl = document.getElementById("imageSize");
+    const imageQualityEl = document.getElementById("imageQuality");
+    const imageApiUrlEl = document.getElementById("imageApiUrl");
+    const imageStatusEl = document.getElementById("imageStatus");
+    const imageResultWrap = document.getElementById("imageResultWrap");
+    const imageResultEl = document.getElementById("imageResult");
+    const generateImageBtn = document.getElementById("generateImageBtn");
+    let generatedImageUrl = "";
+
+    try {
+      imageApiUrlEl.value = localStorage.getItem(IMAGE_API_URL_KEY) || "";
+    } catch (_) {}
+
+    document.getElementById("openImageGenerator").onclick = () => {
+      imageModal.classList.add("open");
+      imageModal.setAttribute("aria-hidden", "false");
+      imageStatusEl.textContent = "";
+    };
+
+    document.getElementById("closeImageGenerator").onclick = () => {
+      imageModal.classList.remove("open");
+      imageModal.setAttribute("aria-hidden", "true");
+    };
+
+    imageModal.addEventListener("click", (event) => {
+      if (event.target === imageModal) {
+        imageModal.classList.remove("open");
+        imageModal.setAttribute("aria-hidden", "true");
+      }
+    });
+
+    imageApiUrlEl.addEventListener("change", () => {
+      try {
+        localStorage.setItem(IMAGE_API_URL_KEY, imageApiUrlEl.value.trim());
+      } catch (_) {}
+    });
+
+    document.getElementById("downloadGeneratedImage").onclick = () => {
+      if (!generatedImageUrl) return;
+      const link = document.createElement("a");
+      link.href = generatedImageUrl;
+      link.download = "mohamed-emad-ai-image.png";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    };
+
+    generateImageBtn.onclick = async () => {
+      const prompt = imagePromptEl.value.trim();
+      const endpoint = imageApiUrlEl.value.trim().replace(/\/+$/, "");
+      if (!prompt) {
+        imageStatusEl.textContent = "اكتب وصف الصورة أولاً.";
+        imagePromptEl.focus();
+        return;
+      }
+      if (!endpoint) {
+        imageStatusEl.textContent = "أضف رابط Backend أولاً. راجع ملف README داخل الحزمة.";
+        imageApiUrlEl.focus();
+        return;
+      }
+      if (!/^https:\/\/.+\/api\/generate-image$/i.test(endpoint)) {
+        imageStatusEl.textContent = "تأكد أن الرابط يبدأ بـ HTTPS وينتهي بـ /api/generate-image.";
+        return;
+      }
+
+      generateImageBtn.disabled = true;
+      generateImageBtn.textContent = "⏳ جاري التوليد...";
+      imageStatusEl.textContent = "قد يستغرق التوليد بعض الوقت حسب الجودة والحجم.";
+      imageResultWrap.style.display = "none";
+      generatedImageUrl = "";
+
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt,
+            size: imageSizeEl.value,
+            quality: imageQualityEl.value
+          })
+        });
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.error || `فشل الطلب (HTTP ${response.status})`);
+        }
+        if (!result.imageBase64) {
+          throw new Error("الخادم لم يُرجع بيانات الصورة.");
+        }
+
+        generatedImageUrl = `data:${result.mimeType || "image/png"};base64,${result.imageBase64}`;
+        imageResultEl.src = generatedImageUrl;
+        imageResultWrap.style.display = "flex";
+        imageStatusEl.textContent = "تم إنشاء الصورة بنجاح. يمكنك معاينتها وتنزيلها.";
+      } catch (error) {
+        imageStatusEl.textContent = `تعذر توليد الصورة: ${error.message}`;
+      } finally {
+        generateImageBtn.disabled = false;
+        generateImageBtn.textContent = "✨ توليد الصورة";
+      }
+    };
+
+  </script>
+</body>
+</html>
